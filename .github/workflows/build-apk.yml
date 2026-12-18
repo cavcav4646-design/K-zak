@@ -1,0 +1,54 @@
+name: APK derle
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Bağımlılıkları kur
+        run: npm install --no-audit --no-fund
+
+      - name: Android projesini oluştur
+        run: npx cap add android
+
+      - name: Android yamaları (dikey ekran, tam ekran, ikon)
+        run: bash scripts/patch-android.sh
+
+      - name: Web dosyalarını senkronla
+        run: npx cap sync android
+
+      - name: APK derle (debug)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: APK'yı adlandır
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk kar-kizagi.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kar-kizagi-apk
+          path: kar-kizagi.apk
+          if-no-files-found: error
+
+      - name: Sürüm olarak yayınla (v* etiketi)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: kar-kizagi.apk
