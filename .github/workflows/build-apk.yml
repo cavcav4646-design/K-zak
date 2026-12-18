@@ -13,6 +13,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Proje zip olarak yüklendiyse aç
+        run: |
+          if [ ! -f package.json ]; then
+            ZIP=$(ls *.zip | head -n 1)
+            echo "Zip aciliyor: $ZIP"
+            unzip -q "$ZIP" -d _src
+            SRC=$(dirname "$(find _src -name package.json -not -path '*/node_modules/*' | head -n 1)")
+            cp -a "$SRC"/. .
+          fi
+          ls -la
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
